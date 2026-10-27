@@ -5,7 +5,7 @@ Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
 Requires Plugins: woocommerce
-Stable tag: 1.3.3
+Stable tag: 1.3.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -64,7 +64,17 @@ empty it shows a short message with a link back to the shop instead.
 
 == Quotlet Pro ==
 
-Quotlet Pro is a separate paid plugin that works on top of Quotlet. It adds:
+Quotlet Pro is a separate paid plugin that extends Quotlet.
+
+Included in Quotlet:
+
+* Two quote modes
+* Per-product toggle
+* Add to quote button
+* Price hiding
+* Guest quote list
+
+Quotlet Pro adds:
 
 * Ask about this product
 * File attachments on enquiries
@@ -150,6 +160,10 @@ This plugin does not connect to, send data to, or load anything from any externa
 Quotlet is fully translatable and ships the `quotlet.pot` template. Translations are delivered by WordPress.org language packs from translate.wordpress.org, which is where Polish, German and Spanish are being contributed; the package itself carries no compiled translation files.
 
 == Changelog ==
+
+= 1.3.4 =
+* The Upgrade to PRO links open the pricing page in the admin's language where plogins.com has one, and tell plogins.com which plugin the visit came from (utm_source, utm_medium and utm_campaign in the link). Nothing is sent from your site.
+* Readme: the PRO section lists what the free plugin includes and what the paid edition adds as two lists, which WordPress.org can display (it does not display tables).
 
 = 1.3.3 =
 * Readme only: a PRO section with links to the paid edition.
