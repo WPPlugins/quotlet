@@ -224,6 +224,39 @@ final class Settings implements HasHooks
                     </table>
                 </div>
 
+                <div class="estimate-card">
+                    <h2><?php esc_html_e('Ecosystem integrations', 'quotlet'); ?></h2>
+                    <p class="estimate-card-intro">
+                        <?php esc_html_e('Connect companion plugins from the Plogins family.', 'quotlet'); ?>
+                    </p>
+                    <table class="form-table" role="presentation">
+                        <tbody>
+                            <tr>
+                                <th scope="row">
+                                    <?php esc_html_e('Shortlist (Wishlist)', 'quotlet'); ?>
+                                </th>
+                                <td>
+                                    <?php if (class_exists('\Shortlist\Plugin')) : ?>
+                                        <p class="description" style="color:#007017;font-weight:600;">
+                                            <?php esc_html_e('Shortlist is active. Its wishlist shows a Request a quote button that adds the saved quote products to the quote request; other saved items stay on the wishlist.', 'quotlet'); ?>
+                                        </p>
+                                    <?php else : ?>
+                                        <p class="description">
+                                            <?php
+                                            printf(
+                                                /* translators: %s: partner plugin name, linked to its search on the Add Plugins screen. */
+                                                esc_html__('Install %s to let customers save products to a wishlist and add the quotable ones to a quote request from there.', 'quotlet'),
+                                                '<a href="' . esc_url(admin_url('plugin-install.php?s=' . rawurlencode('Shortlist - Wishlist for WooCommerce') . '&tab=search&type=term')) . '">' . esc_html('Shortlist - Wishlist for WooCommerce') . '</a>'
+                                            );
+                                            ?>
+                                        </p>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
                 <?php submit_button(); ?>
             </form>
 

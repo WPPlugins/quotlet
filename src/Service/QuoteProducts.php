@@ -25,6 +25,7 @@ final class QuoteProducts implements HasHooks
 
     private const OPTION = 'estimate_settings';
     private const NONCE  = 'estimate_quote';
+    private const WISHLIST_NONCE = 'estimate_wishlist_quote';
 
     private ?string $quotePageUrl = null;
 
@@ -40,8 +41,14 @@ final class QuoteProducts implements HasHooks
 
         // Replace price + add-to-cart on quote-enabled products.
         add_filter('woocommerce_get_price_html', [$this, 'maybeHidePrice'], 100, 2);
-        add_action('woocommerce_single_product_summary', [$this, 'maybeReplaceSingle'], 1);
+        // Priority 2: after Shelfora's catalog mode (1), so when it has already
+        // taken the add-to-cart slot Quotlet stays out and fills that slot through
+        // catalog/add_to_cart_replacement below, giving one button, not two.
+        add_action('woocommerce_single_product_summary', [$this, 'maybeReplaceSingle'], 2);
         add_filter('woocommerce_loop_add_to_cart_link', [$this, 'maybeReplaceLoopButton'], 100, 2);
+
+        // Shelfora catalog mode: show "Add to quote" where it removes add to cart.
+        add_filter('catalog/add_to_cart_replacement', [$this, 'catalogReplacement'], 20, 3);
 
         // Block themes render the add-to-cart form as a block, not through the summary hook.
         add_filter('render_block_woocommerce/add-to-cart-form', [$this, 'maybeReplaceBlock'], 100, 3);
@@ -55,6 +62,10 @@ final class QuoteProducts implements HasHooks
 
         // Handle the add-to-quote link.
         add_action('template_redirect', [$this, 'handleAddLink']);
+
+        // Shortlist (wishlist), when active: quote the saved quote products in one go.
+        add_action('shortlist_after_wishlist_items', [$this, 'renderWishlistButton']);
+        add_action('template_redirect', [$this, 'handleWishlistQuote']);
     }
 
     /**
@@ -128,6 +139,20 @@ final class QuoteProducts implements HasHooks
         }
 
         return $this->buttonHtml($product, true);
+    }
+
+    /**
+     * Shelfora catalog mode removed add to cart: on a quote product the
+     * "Add to quote" button takes its place, so the shopper still has a way
+     * to ask for the product. Other products keep Shelfora's own replacement.
+     */
+    public function catalogReplacement(mixed $html, mixed $product = null, mixed $context = 'single'): mixed
+    {
+        if (! $product instanceof \WC_Product || ! $this->isQuoteProduct($product)) {
+            return $html;
+        }
+
+        return $this->buttonHtml($product, 'loop' !== $context);
     }
 
     /**
@@ -274,6 +299,107 @@ final class QuoteProducts implements HasHooks
 
         wp_safe_redirect($this->quotePageUrl());
         exit;
+    }
+
+    /**
+     * Under the Shortlist wishlist: a button that adds the saved quote products
+     * to the quote list, and a note naming how many saved items it leaves out.
+     *
+     * @param mixed $products Shortlist passes list<\WC_Product>.
+     */
+    public function renderWishlistButton(mixed $products): void
+    {
+        $ids     = [];
+        $skipped = 0;
+
+        // do_action() hands a one-item list over as the bare product.
+        $products = $products instanceof \WC_Product ? [$products] : (is_array($products) ? $products : []);
+
+        foreach ($products as $product) {
+            if ($product instanceof \WC_Product && null !== $this->wishlistKey($product)) {
+                $ids[] = $product->get_id();
+            } else {
+                ++$skipped;
+            }
+        }
+
+        if ([] === $ids) {
+            return;
+        }
+        ?>
+        <form class="estimate-wishlist-quote" method="post" action="<?php echo esc_url($this->quotePageUrl()); ?>">
+            <?php wp_nonce_field(self::WISHLIST_NONCE, 'estimate_wishlist_nonce'); ?>
+            <?php foreach ($ids as $id) : ?>
+                <input type="hidden" name="estimate_wishlist[]" value="<?php echo esc_attr((string) $id); ?>" />
+            <?php endforeach; ?>
+            <button type="submit" class="button alt"><?php esc_html_e('Request a quote for these items', 'quotlet'); ?></button>
+            <?php if ($skipped > 0) : ?>
+                <p class="estimate-wishlist-quote__note">
+                    <?php
+                    echo esc_html(sprintf(
+                        /* translators: %d: number of saved wishlist items that are not quote products. */
+                        _n(
+                            '%d saved item is sold the usual way and is not added to the quote.',
+                            '%d saved items are sold the usual way and are not added to the quote.',
+                            $skipped,
+                            'quotlet'
+                        ),
+                        $skipped
+                    ));
+                    ?>
+                </p>
+            <?php endif; ?>
+        </form>
+        <?php
+    }
+
+    /**
+     * Add the products posted from the wishlist button, then land on the quote
+     * page. add() refuses anything that is not a quote product, so a tampered
+     * id list adds nothing the shopper could not add with the button itself.
+     */
+    public function handleWishlistQuote(): void
+    {
+        if (! isset($_POST['estimate_wishlist'], $_POST['estimate_wishlist_nonce'])) {
+            return;
+        }
+
+        $nonce = sanitize_text_field(wp_unslash($_POST['estimate_wishlist_nonce']));
+
+        if (! wp_verify_nonce($nonce, self::WISHLIST_NONCE)) {
+            return;
+        }
+
+        $ids = array_map('absint', (array) wp_unslash($_POST['estimate_wishlist']));
+
+        foreach (array_unique($ids) as $id) {
+            $product = $id > 0 ? wc_get_product($id) : null;
+            $key     = $product instanceof \WC_Product ? $this->wishlistKey($product) : null;
+
+            if (null !== $key && ! $this->list->has($key)) {
+                $this->list->add($id, 1);
+            }
+        }
+
+        wp_safe_redirect($this->quotePageUrl());
+        exit;
+    }
+
+    /**
+     * The quote line key a saved wishlist item would take, or null when it
+     * cannot go on the quote. Shortlist saves the variation a shopper picked;
+     * one that fixes every attribute can go on the quote as it is, one with an
+     * "any" attribute needs a choice the wishlist does not hold.
+     */
+    private function wishlistKey(\WC_Product $product): int|string|null
+    {
+        if ($product->is_type('variation')) {
+            $attributes = $this->list->variationAttributes($product, []);
+
+            return null === $attributes ? null : QuoteList::variationKey($product->get_id(), $attributes);
+        }
+
+        return $this->list->accepts($product) ? $product->get_id() : null;
     }
 
     /**

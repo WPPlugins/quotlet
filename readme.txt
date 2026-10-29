@@ -5,7 +5,7 @@ Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
 Requires Plugins: woocommerce
-Stable tag: 1.3.5
+Stable tag: 1.3.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -61,6 +61,11 @@ Create a page (e.g. "Request a Quote") and add the shortcode:
 
 The page shows the current quote list and the request form. When the list is
 empty it shows a short message with a link back to the shop instead.
+
+= Works with other Plogins plugins =
+
+* [Shortlist - Wishlist for WooCommerce](https://plogins.com/plogins-shortlist/) - the wishlist gets a "Request a quote for these items" button that adds the saved quote products to the quote, each once, and opens the quote page. Saved items that are not quote products are left out, and a note says how many.
+* [Shelfora - Catalog Mode for WooCommerce](https://plogins.com/shelfora/) - when catalog mode hides add to cart, quote products show one Add to quote button in its place, on product pages and in shop loops. Needs Shelfora 1.1.7 or later.
 
 == Quotlet Pro ==
 
@@ -140,6 +145,10 @@ Yes. After sending the form the customer gets a confirmation listing the request
 
 Quote requests are included in **Tools > Export Personal Data** and **Tools > Erase Personal Data**, matched by the request email or the account that sent it. Erasing anonymises the name, email, company, message and extra answers; the request and its product lines stay for your records. The request form shows a link to your privacy policy page when you have set one under **Settings > Privacy**.
 
+= Does it work with Shortlist and Shelfora? =
+
+Yes, with no setting. With Shortlist active and quote requests on, the wishlist shows a "Request a quote for these items" button whenever it holds at least one quote product. With Shelfora catalog mode on, quote products show Add to quote where add to cart was, as one button.
+
 = Does this plugin work on WordPress Multisite? =
 
 Yes. This plugin is compatible with WordPress Multisite. Network activate it or activate it on individual sites; each site keeps its own settings and data.
@@ -160,6 +169,18 @@ This plugin does not connect to, send data to, or load anything from any externa
 Quotlet is fully translatable and ships the `quotlet.pot` template. Translations are delivered by WordPress.org language packs from translate.wordpress.org, which is where Polish, German and Spanish are being contributed; the package itself carries no compiled translation files.
 
 == Changelog ==
+
+= 1.3.8 =
+* Added: with Shelfora catalog mode hiding add to cart, quote products show the Add to quote button in its place, on product pages and in shop lists. Before, the two plugins could show two buttons or none, depending on which loaded first.
+* Fixed: a wishlist holding exactly one quote product now shows the Request a quote button. A saved variation of a quote product now counts as a quote item and is added to the quote, once, instead of being counted as sold the usual way. A variation with an "any" attribute still needs its choice on the product page.
+
+= 1.3.7 =
+* Added: with Shortlist - Wishlist for WooCommerce active, the wishlist shows a Request a quote button that adds the saved quote products to the quote request and lands on the quote page. A note counts the saved items that are sold the usual way and are left out. The Shortlist line under Ecosystem integrations links to the plugin search on the Add Plugins screen when Shortlist is not installed.
+
+= 1.3.6 =
+* Security (medium): customer quote lists (shown by Quotlet PRO in My Account) match quote requests by the customer's user account only, not by email. WooCommerce does not verify an email change, so setting a guest's address on another account showed that guest's quotes. Quotes sent as a guest are no longer listed under an account created later with the same email; the estimate/customer_quotes filter can add them back.
+* Security (low): the quote request form had no limit on how often it could be sent, so a script could use it to send the store's confirmation email to any address over and over. One visitor can now send one request every 30 seconds.
+* Settings: a new Ecosystem integrations card shows whether Shortlist is active, and two new hooks (estimate_quote_thank_you, estimate_quote_list_actions) let companion plugins add to the quote page.
 
 = 1.3.5 =
 * Links point at the new plogins.com address and the renamed GitHub repository.
@@ -276,6 +297,9 @@ Quotlet is fully translatable and ships the `quotlet.pot` template. Translations
 * Initial release: quote modes (selected/all), Add to quote button, price hiding, per-visitor quote list, `[estimate_quote]` page with request form, merchant email and a private quote-request record.
 
 == Upgrade Notice ==
+
+= 1.3.6 =
+Security release. Another account could read a guest's quotes by using the guest's email, and the quote request form could be used to send repeated emails to any address. Update, nothing else to do.
 
 = 1.1.8 =
 Security release. Users with the Editor role could open customers' quote requests, including their contact details, by direct link. Only shop managers and administrators can now. Update, nothing else to do.
