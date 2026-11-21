@@ -3,7 +3,7 @@
  * Plugin Name:       Quotlet - Request a Quote for WooCommerce
  * Plugin URI:        https://plogins.com/quotlet/
  * Description:        Let customers request a quote instead of buying directly, ideal for B2B and made-to-order.
- * Version:           1.3.10
+ * Version:           1.3.11
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Requires Plugins:  woocommerce
@@ -14,7 +14,7 @@
  * Text Domain:       quotlet
  * Domain Path:       /languages
  * WC requires at least: 8.0
- * WC tested up to: 11.0
+ * WC tested up to: 11.2
  *
  * @package Estimate
  */
@@ -25,7 +25,7 @@ namespace Estimate;
 
 defined('ABSPATH') || exit;
 
-const VERSION     = '1.3.10';
+const VERSION     = '1.3.11';
 const PLUGIN_FILE = __FILE__;
 
 define('ESTIMATE_DIR', plugin_dir_path(__FILE__));
